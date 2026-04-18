@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>芯芯琳琳遊澎湖 🛵✨</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vuedraggable@4.1.0/dist/vuedraggable.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            background-color: #F0F4F8;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .banner-mask {
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+        }
+        .content-up { margin-top: -35px; }
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .flight-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .text-shadow-md {
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+<div id="app" class="max-w-md mx-auto min-h-screen relative shadow-2xl bg-[#F0F4F8]">
+    
+    <header class="relative h-[250px] overflow-hidden banner-mask">
+        <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80" 
+             class="w-full h-full object-cover object-center" alt="澎湖海濱風情">
+        <div class="absolute inset-0 bg-gradient-to-b from-black/15 to-transparent"></div>
+        <div class="absolute bottom-14 left-6 text-white">
+            <h1 class="text-2xl font-bold tracking-widest text-shadow-md">芯芯琳琳遊澎湖</h1>
+            <p class="text-sm opacity-90 flex items-center mt-1">
+                <i data-lucide="calendar" class="w-3 h-3 mr-1"></i> 04.19 - 04.23
+            </p>
+        </div>
+
+        <div class="absolute bottom-10 right-4 flex space-x-2 glass-morphism p-1.5 rounded-2xl shadow-xl z-20">
+            <button @click="activeTab = 'schedule'" :class="activeTab === 'schedule' ? 'bg-blue-600 text-white' : 'text-slate-500'" class="p-2.5 rounded-xl transition-all">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+            </button>
+            <button @click="activeTab = 'info'" :class="activeTab === 'info' ? 'bg-blue-600 text-white' : 'text-slate-500'" class="p-2.5 rounded-xl transition-all">
+                <i data-lucide="info" class="w-5 h-5"></i>
+            </button>
+            <button @click="activeTab = 'other'" :class="activeTab === 'other' ? 'bg-blue-600 text-white' : 'text-slate-500'" class="p-2.5 rounded-xl transition-all">
+                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="content-up px-4 pb-28">
+        <div class="bg-white rounded-[35px] p-5 shadow-lg min-h-[60vh]">
+            
+            <div v-if="activeTab === 'schedule'">
+                <div class="flex items-center justify-between mb-5 bg-blue-50/50 p-4 rounded-2xl border border-blue-100">
+                    <div class="flex items-center">
+                        <div class="bg-white p-2 rounded-xl shadow-sm mr-3">
+                            <i data-lucide="sun-cloud" class="text-orange-400 w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <span class="text-sm font-bold text-slate-600">馬公市預報</span>
+                            <p class="text-[10px] text-slate-400">晴時多雲 / 降雨率 10%</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-2xl font-bold text-blue-600">23°-27°</span>
+                        <p class="text-[10px] text-slate-400">體感 25°-29°C</p>
+                    </div>
+                </div>
+
+                <div class="flex overflow-x-auto hide-scrollbar space-x-3 mb-6">
+                    <div v-for="day in days" :key="day.id" 
+                         @click="selectedDay = day.id"
+                         :class="selectedDay === day.id ? 'bg-blue-600 text-white shadow-lg scale-105' : 'bg-slate-50 text-slate-400 border border-slate-100'"
+                         class="flex-shrink-0 w-16 h-20 rounded-2xl flex flex-col items-center justify-center transition-all duration-300">
+                        <span class="text-[12px] font-bold uppercase mb-1">{{ day.weekday }}</span>
+                        <span class="text-xl font-bold">{{ day.date }}</span>
+                    </div>
+                </div>
+
+                <draggable v-model="allSchedules[selectedDay]" item-key="id" handle=".drag-handle" @end="updateIcons">
+                    <template #item="{element}">
+                        <div class="mb-3">
+                            <div v-if="element.type === '航班'" class="flight-gradient text-white p-5 rounded-[28px] shadow-lg relative overflow-hidden">
+                                <div class="flex justify-between items-center mb-4 text-[10px] font-bold uppercase">
+                                    <span class="bg-white/20 px-3 py-1 rounded-full">{{element.code}}</span>
+                                    <span>{{selectedDay === 1 ? 'Departure' : 'Return'}}</span>
+                                </div>
+                                <div class="flex justify-between items-center px-2">
+                                    <div class="text-center">
+                                        <p class="text-2xl font-bold">{{element.depTime}}</p>
+                                        <p class="text-[10px] opacity-70">{{element.from}}</p>
+                                    </div>
+                                    <div class="flex-1 flex flex-col items-center mx-4">
+                                        <div class="w-full border-t border-dashed border-white/40 relative">
+                                            <i data-lucide="plane" class="w-4 h-4 absolute -top-2 left-1/2 -translate-x-1/2 rotate-90"></i>
+                                        </div>
+                                    </div>
+                                    <div class="text-center">
+                                        <p class="text-2xl font-bold">{{element.arrTime}}</p>
+                                        <p class="text-[10px] opacity-70">{{element.to}}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div v-else @click="goNav(element.name)" class="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex items-start active:scale-95 transition-transform">
+                                <div class="drag-handle cursor-grab mr-3 mt-1 text-slate-300"><i data-lucide="grip-vertical" class="w-5 h-5"></i></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <h3 class="font-bold text-slate-800 leading-tight">{{element.name}}</h3>
+                                        <span :class="getTypeClass(element.type)" class="text-[9px] font-bold px-2 py-0.5 rounded-md ml-2 flex-shrink-0">{{element.type}}</span>
+                                    </div>
+                                    <div class="flex items-center text-slate-400 text-[11px] mt-2 space-x-3">
+                                        <span v-if="element.time" class="flex items-center text-blue-600 font-bold"><i data-lucide="clock" class="w-3 h-3 mr-1"></i>{{element.time}}</span>
+                                        <span v-if="element.note" class="flex items-center text-slate-500"># {{element.note}}</span>
+                                    </div>
+                                </div>
+                                <div class="ml-2 self-center bg-blue-50 p-2 rounded-xl text-blue-600"><i data-lucide="navigation" class="w-4 h-4"></i></div>
+                            </div>
+                        </div>
+                    </template>
+                </draggable>
+            </div>
+
+            <div v-if="activeTab === 'info'" class="space-y-6 animate-fade-in">
+                <section>
+                    <h2 class="text-sm font-bold text-slate-400 mb-3 tracking-widest uppercase flex items-center"><i data-lucide="hotel" class="w-4 h-4 mr-2"></i> 住宿資訊</h2>
+                    <div class="bg-slate-50 border border-slate-100 p-4 rounded-[24px] flex justify-between items-center">
+                        <div>
+                            <p class="font-bold text-lg">蘋果香味民宿</p>
+                            <p class="text-xs text-slate-400">澎湖縣馬公市 (Check-in 4/19)</p>
+                        </div>
+                        <button @click="goNav('蘋果香味民宿')" class="bg-blue-600 text-white p-3 rounded-2xl shadow-lg shadow-blue-200"><i data-lucide="navigation-2" class="w-5 h-5"></i></button>
+                    </div>
+                </section>
+                <section>
+                    <h2 class="text-sm font-bold text-slate-400 mb-3 tracking-widest uppercase flex items-center"><i data-lucide="car" class="w-4 h-4 mr-2"></i> 租車資訊</h2>
+                    <div class="bg-slate-50 border border-slate-100 p-4 rounded-[24px]">
+                        <p class="font-bold text-lg mb-1">宏蓁租車</p>
+                        <p class="text-xs text-slate-500 mb-3 text-blue-600 font-medium underline">馬公市中山路33-1號 (港口店)</p>
+                        <button @click="goNav('宏蓁租車行-港口店')" class="w-full bg-blue-600 text-white py-3 rounded-2xl font-bold text-sm flex items-center justify-center active:scale-95 transition-transform"><i data-lucide="map" class="w-4 h-4 mr-2"></i> 前往租車處導航</button>
+                    </div>
+                </section>
+            </div>
+
+            <div v-if="activeTab === 'other'" class="animate-fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-blue-900">美食必買口袋名單</h2>
+                    <span class="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded-full font-bold">精選 {{otherItems.length}} 處</span>
+                </div>
+                <div class="space-y-3">
+                    <div v-for="item in otherItems" :key="item.id" @click="goNav(item.name)" 
+                         class="bg-white border border-slate-100 rounded-3xl p-4 flex items-center justify-between shadow-sm active:scale-95 transition-transform">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 mr-4">
+                                <i :data-lucide="item.icon || 'utensils'"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800">{{item.name}}</h3>
+                                <p class="text-[10px] text-slate-400">{{item.desc}}</p>
+                            </div>
+                        </div>
+                        <div class="text-blue-400"><i data-lucide="external-link" class="w-4 h-4"></i></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script>
+    const { createApp, ref, computed, onMounted, nextTick } = Vue;
+
+    createApp({
+        setup() {
+            const activeTab = ref('schedule');
+            const selectedDay = ref(1);
+            const days = [{ id: 1, date: '19', weekday: 'Sun' }, { id: 2, date: '20', weekday: 'Mon' }, { id: 3, date: '21', weekday: 'Tue' }, { id: 4, date: '22', weekday: 'Wed' }, { id: 5, date: '23', weekday: 'Thu' }];
+
+            const allSchedules = ref({
+                1: [{ id: 101, type: '航班', name: '去程航班 B7 8661', code: 'CYI - MZG', from: '嘉義水上', to: '澎湖馬公', depTime: '16:55', arrTime: '17:30' }, { id: 102, type: '住宿', name: '蘋果香味民宿 Check-in', note: '叫車抵達' }, { id: 103, type: '美食', name: '城隍廟前燒肉飯', note: '晚餐' }, { id: 104, type: '美食', name: '玉冠嫩仙草-澎湖總店', note: '甜點' }, { id: 105, type: '景點', name: '海邊散步' }],
+                2: [{ id: 201, type: '其他', name: '宏蓁租車 (港口店)', time: '09:00', note: '取車' }, { id: 202, type: '美食', name: '鐘記燒餅or海菜蛋餅' }, { id: 203, type: '景點', name: '北辰市場' }, { id: 204, type: '景點', name: '澎湖跨海大橋' }, { id: 205, type: '美食', name: '易家仙人掌冰' }, { id: 206, type: '景點', name: '鯨魚洞' }, { id: 207, type: '美食', name: '小萍的店' }, { id: 208, type: '景點', name: '二崁聚落' }, { id: 209, type: '景點', name: '大菓葉玄武岩' }, { id: 210, type: '景點', name: '池西岩瀑(九孔瀑布)' }, { id: 211, type: '景點', name: '夢幻沙灘夕陽' }, { id: 212, type: '美食', name: '碧蘭刀削麵' }, { id: 213, type: '景點', name: '觀音亭花火節試放' }],
+                3: [{ id: 301, type: '美食', name: '木木丘' }, { id: 302, type: '購物', name: '中央老街' }, { id: 303, type: '美食', name: '憲作義式冰淇淋' }, { id: 304, type: '景點', name: '篤行十村' }, { id: 305, type: '景點', name: '奎壁山摩西分海' }, { id: 306, type: '美食', name: '鍋道樂精緻鍋物' }],
+                4: [{ id: 401, type: '美食', name: '文康街早午餐' }, { id: 402, type: '景點', name: '海上牧場 (港口坐船)', time: '13:00' }, { id: 403, type: '景點', name: '林投公園 海灘' }, { id: 404, type: '美食', name: '海城上湯鮮魚粥' }],
+                5: [{ id: 501, type: '購物', name: '買伴手禮' }, { id: 502, type: '其他', name: '還租車' }, { id: 503, type: '航班', name: '回程航班 B7 8662', code: 'MZG - CYI', from: '澎湖馬公', to: '嘉義水上', depTime: '15:40', arrTime: '16:15' }]
+            });
+
+            const otherItems = ref([
+                { id: 1, name: '三哥酒釀雞排', desc: '超人氣必吃雞排', icon: 'drumstick' },
+                { id: 2, name: '盛興製餅舖', desc: '盛興黑糖糕', icon: 'shopping-bag' },
+                { id: 3, name: '正一花生酥', desc: '伴手禮經典首選', icon: 'shopping-bag' },
+                { id: 4, name: '澎湖-回家炸粿', desc: '外皮酥脆內餡鮮甜', icon: 'utensils-crosses' },
+                { id: 5, name: '老李胡椒餅', desc: '排隊銅板美食', icon: 'utensils' },
+                { id: 6, name: '澎湖老老家餡餅', desc: '皮薄汁多要小心燙', icon: 'utensils' },
+                { id: 7, name: '阿豹香腸攤', desc: '炭烤香氣十足', icon: 'flame' },
+                { id: 8, name: '𝐧𝐢𝐤𝐨𝐧𝐢', desc: '質感甜點咖啡廳', icon: 'coffee' },
+                { id: 9, name: '刺蝟與熊café', desc: '咖啡、漢堡排、肉桂捲', icon: 'coffee' }
+            ]);
+
+            const getTypeClass = (type) => {
+                const maps = { '景點': 'bg-green-100 text-green-600', '美食': 'bg-orange-100 text-orange-600', '住宿': 'bg-blue-100 text-blue-600', '購物': 'bg-pink-100 text-pink-600', '其他': 'bg-slate-100 text-slate-600' };
+                return maps[type] || 'bg-slate-100 text-slate-600';
+            };
+
+            const goNav = (query) => { window.open(`https://www.google.com/maps/search/?api=1&query=6{encodeURIComponent(query)}`, '_blank'); };
+            const updateIcons = () => { nextTick(() => { lucide.createIcons(); }); };
+
+            onMounted(() => { lucide.createIcons(); });
+
+            return { activeTab, selectedDay, days, allSchedules, otherItems, getTypeClass, goNav, updateIcons };
+        }
+    }).component('draggable', window.vuedraggable).mount('#app');
+</script>
+</body>
+</html>
